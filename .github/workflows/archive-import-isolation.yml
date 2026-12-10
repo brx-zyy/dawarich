@@ -1,0 +1,58 @@
+name: Archive import isolation PoC
+
+on:
+  push:
+    branches:
+      - audit/archive-import-isolation-poc
+    paths:
+      - '.github/workflows/archive-import-isolation.yml'
+      - 'app/services/users/import_data.rb'
+      - 'app/services/users/import_data/**'
+      - 'spec/services/users/archive_import_isolation_spec.rb'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  focused-rspec:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: dawarich_test
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready -U postgres" --health-interval=10s --health-timeout=5s --health-retries=5
+      redis:
+        image: redis
+        ports:
+          - 6379:6379
+    env:
+      RAILS_ENV: test
+      DATABASE_HOST: localhost
+      DATABASE_PORT: "5432"
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: postgres
+      DATABASE_NAME: dawarich_test
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install native dependencies
+        run: sudo apt-get update && sudo apt-get install -y libgeos-dev librsvg2-bin fonts-dejavu-core fonts-noto-cjk
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 18.17.1
+          cache: npm
+      - name: Install JavaScript dependencies
+        run: npm ci
+      - name: Load schema
+        run: bundle exec rails db:schema:load
+      - name: Run archive isolation regression PoC
+        run: bundle exec rspec spec/services/users/archive_import_isolation_spec.rb
