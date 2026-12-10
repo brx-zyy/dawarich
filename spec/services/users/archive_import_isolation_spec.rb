@@ -51,8 +51,8 @@ RSpec.describe 'Users::ImportData archive directory isolation', type: :service d
       'manifest.json' => '{"format_version":2,"files":{}}'
     })
 
-    victim_service = described_class.new(victim, victim_archive)
-    attacker_service = described_class.new(attacker, attacker_archive)
+    victim_service = Users::ImportData.new(victim, victim_archive)
+    attacker_service = Users::ImportData.new(attacker, attacker_archive)
 
     # Exercise the real import entry point so each service computes its own
     # temporary directory using the production path construction.
