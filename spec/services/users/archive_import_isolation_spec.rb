@@ -64,7 +64,7 @@ RSpec.describe 'Users::ImportData archive directory isolation', type: :service d
     allow(attacker_service).to receive(:cleanup_temporary_files)
     allow(attacker_service).to receive(:process_archive_data) do
       directory = attacker_service.instance_variable_get(:@import_directory)
-      handler = Users::ImportData::V2Handler.new(attacker, directory, {})
+      handler = Users::ImportData::V2Handler.new(attacker, directory, { places_created: 0 })
       handler.send(:import_places)
     end
 
